@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { PLANETS } from '../data/solarSystemData';
 
 interface PlanetDockProps {
@@ -11,30 +12,41 @@ export function PlanetDock({
   isSunSelected,
   onSelectPlanet,
 }: PlanetDockProps) {
+  const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (isSunSelected) return;
+    const el = btnRefs.current[selectedIndex];
+    if (el && window.innerWidth < 1024) {
+      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [selectedIndex, isSunSelected]);
+
   return (
     <nav
       aria-label="Planetary bodies"
-      className="relative z-20 grid grid-cols-2 border-t border-[#303034] bg-[#141313] sm:grid-cols-4 lg:grid-cols-8"
+      className="no-scrollbar relative z-20 flex overflow-x-auto snap-x snap-mandatory border-t border-[#303034] bg-[#141313] lg:grid lg:grid-cols-8 lg:overflow-visible"
     >
       {PLANETS.map((planet, idx) => {
         const isActive = idx === selectedIndex && !isSunSelected;
         return (
           <button
             key={planet.id}
+            ref={(node) => {
+              btnRefs.current[idx] = node;
+            }}
             type="button"
             onClick={() => onSelectPlanet(idx)}
             aria-current={isActive ? 'true' : undefined}
             className={[
-              'cursor-pointer p-3 text-left transition-colors duration-100 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white',
-              'border-b border-[#303034] lg:border-b-0',
-              idx % 2 !== 0 ? 'border-l border-[#303034]' : 'sm:border-l sm:first:border-l-0',
-              idx > 0 ? 'lg:border-l lg:border-[#303034]' : '',
+              'min-w-[106px] shrink-0 snap-start cursor-pointer px-3 py-2.5 text-left transition-colors duration-100 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white lg:min-w-0 lg:p-3',
+              idx > 0 ? 'border-l border-[#303034]' : '',
               isActive
                 ? 'bg-white text-[#0C0C0E]'
                 : 'bg-[#141313] text-white hover:bg-[#252427]',
             ].join(' ')}
           >
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-0.5 flex items-center justify-between lg:mb-1">
               <span
                 className={[
                   'font-label text-[11px] font-normal uppercase leading-[14px] tracking-[0.4px]',
@@ -49,7 +61,7 @@ export function PlanetDock({
                 aria-hidden="true"
               />
             </div>
-            <div className="font-title text-[15px] font-medium uppercase leading-[20px] truncate">
+            <div className="font-title text-[14px] font-medium uppercase leading-[18px] truncate lg:text-[15px] lg:leading-[20px]">
               {planet.name}
             </div>
             <div

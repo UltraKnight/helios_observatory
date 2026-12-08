@@ -144,6 +144,7 @@ export function SolarSystemCanvas({
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.cursor = 'grab';
+    canvas.style.touchAction = 'none';
     canvas.setAttribute('aria-label', 'Interactive 3D Solar System');
     container.appendChild(canvas);
 
@@ -169,7 +170,8 @@ export function SolarSystemCanvas({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2200);
+    const aspect = width / height;
+    const camera = new THREE.PerspectiveCamera(aspect < 1 ? 58 : 45, aspect, 0.1, 2200);
 
     // Disposable resource tracking
     const geometries: THREE.BufferGeometry[] = [];
@@ -477,18 +479,29 @@ export function SolarSystemCanvas({
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
-    // Pointer interaction
-    let dragging = false;
-    let moved = false;
-    let prevX = 0;
-    let prevY = 0;
+    // Pointer & Multi-Touch Interaction (1-finger orbit, 2-finger pinch zoom, tap select)
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let movedDistance = 0;
+    let prevPinchDist: number | null = null;
     let lastHoverRaycast = 0;
 
+    const getPinchDistance = (): number | null => {
+      if (activePointers.size < 2) return null;
+      const pts = Array.from(activePointers.values());
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      return Math.hypot(dx, dy);
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
-      dragging = true;
-      moved = false;
-      prevX = e.clientX;
-      prevY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        movedDistance = 0;
+        prevPinchDist = null;
+      } else if (activePointers.size === 2) {
+        movedDistance = 999; // Pinch gesture is never a tap
+        prevPinchDist = getPinchDistance();
+      }
       canvas.style.cursor = 'grabbing';
     };
 
@@ -496,21 +509,36 @@ export function SolarSystemCanvas({
       const rect = canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
 
-      if (dragging) {
-        const dx = e.clientX - prevX;
-        const dy = e.clientY - prevY;
-        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
-        camStateRef.current.targetTheta -= dx * 0.0055;
-        camStateRef.current.targetPhi = Math.max(
-          0.08,
-          Math.min(Math.PI - 0.08, camStateRef.current.targetPhi - dy * 0.0055)
-        );
-        prevX = e.clientX;
-        prevY = e.clientY;
+      if (activePointers.has(e.pointerId)) {
+        const prev = activePointers.get(e.pointerId)!;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size >= 2) {
+          const pinchDist = getPinchDistance();
+          if (pinchDist !== null && prevPinchDist !== null) {
+            const deltaPinch = prevPinchDist - pinchDist;
+            camStateRef.current.targetDist = Math.max(
+              8,
+              Math.min(220, camStateRef.current.targetDist + deltaPinch * 0.25)
+            );
+          }
+          prevPinchDist = pinchDist;
+        } else if (activePointers.size === 1) {
+          movedDistance += Math.hypot(dx, dy);
+          camStateRef.current.targetTheta -= dx * 0.0055;
+          camStateRef.current.targetPhi = Math.max(
+            0.08,
+            Math.min(Math.PI - 0.08, camStateRef.current.targetPhi - dy * 0.0055)
+          );
+        }
         return;
       }
 
-      // Throttle hover raycasts
+      if (e.pointerType === 'touch') return;
+
+      // Throttle mouse hover raycasts
       const now = performance.now();
       if (now - lastHoverRaycast < 32) return;
       lastHoverRaycast = now;
@@ -532,7 +560,15 @@ export function SolarSystemCanvas({
     };
 
     const handlePointerUp = (e: PointerEvent) => {
-      if (dragging && !moved) {
+      const wasTracked = activePointers.has(e.pointerId);
+      const wasSinglePointer = activePointers.size === 1;
+      activePointers.delete(e.pointerId);
+
+      if (activePointers.size < 2) {
+        prevPinchDist = null;
+      }
+
+      if (wasTracked && wasSinglePointer && movedDistance < 10) {
         const rect = canvas.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -552,8 +588,16 @@ export function SolarSystemCanvas({
           }
         }
       }
-      dragging = false;
-      canvas.style.cursor = 'grab';
+
+      if (activePointers.size === 0) {
+        canvas.style.cursor = 'grab';
+      }
+    };
+
+    const handlePointerCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) prevPinchDist = null;
+      if (activePointers.size === 0) canvas.style.cursor = 'grab';
     };
 
     const handleWheel = (e: WheelEvent) => {
@@ -567,7 +611,9 @@ export function SolarSystemCanvas({
     const handleResize = () => {
       const nw = container.clientWidth || window.innerWidth || 1280;
       const nh = container.clientHeight || window.innerHeight || 860;
-      camera.aspect = nw / nh;
+      const newAspect = nw / nh;
+      camera.fov = newAspect < 1 ? 58 : 45;
+      camera.aspect = newAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
     };
@@ -584,6 +630,7 @@ export function SolarSystemCanvas({
     canvas.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
     canvas.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('resize', handleResize);
     canvas.addEventListener('webglcontextlost', handleContextLost);
@@ -714,6 +761,7 @@ export function SolarSystemCanvas({
       canvas.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
       canvas.removeEventListener('wheel', handleWheel);
       window.removeEventListener('resize', handleResize);
       canvas.removeEventListener('webglcontextlost', handleContextLost);

@@ -41,7 +41,8 @@
     height: 100%;
     background-color: #0C0C0E;
     color: #FFFFFF;
-    overflow-x: hidden;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 }
 
@@ -55,4 +56,13 @@
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

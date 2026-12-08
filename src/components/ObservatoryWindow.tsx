@@ -4,7 +4,7 @@ interface ObservatoryWindowProps {
 
 export function ObservatoryWindow({ onResetHeliocentric }: ObservatoryWindowProps) {
   return (
-    <section className="col-span-12 pointer-events-auto border border-[#303034] bg-[#141313] lg:col-span-4">
+    <section className="hidden lg:block lg:col-span-4 pointer-events-auto border border-[#303034] bg-[#141313]">
       <div className="flex items-center justify-between border-b border-[#303034] px-4 py-2">
         <span className="font-label text-[11px] font-normal uppercase leading-[14px] tracking-[0.4px] text-[#919095]">
           00 // HELIOCENTRIC MODEL
@@ -14,7 +14,7 @@ export function ObservatoryWindow({ onResetHeliocentric }: ObservatoryWindowProp
         </span>
       </div>
       <div className="p-4">
-        <h1 className="mb-2 font-display text-[32px] font-normal uppercase leading-[36px] tracking-[-0.25px] text-white lg:text-[48px] lg:leading-[52px] lg:tracking-[-0.5px]">
+        <h1 className="mb-2 font-display text-[48px] font-normal uppercase leading-[52px] tracking-[-0.5px] text-white">
           SOLAR SYSTEM
         </h1>
         <p className="mb-3 font-body text-[14px] font-normal leading-[20px] text-[#919095] text-pretty">

@@ -150,7 +150,7 @@ export default function App() {
   const isLockedToBody = lockedBodyId === activeBody.id;
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-[#0C0C0E] text-white lg:h-screen lg:overflow-hidden">
+    <div className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0C0C0E] text-white">
       {/* Full-bleed 3D WebGL Stage */}
       <SolarSystemCanvas
         isPlaying={isPlaying}
@@ -164,7 +164,7 @@ export default function App() {
         onSimDaysChange={setSimDays}
       />
 
-      {/* Top Micro-Bar (4-column Swiss grid) */}
+      {/* Top Micro-Bar */}
       <TopMicroBar
         simDays={simDays}
         speedMultiplier={speedMultiplier}
@@ -173,15 +173,16 @@ export default function App() {
         onChangeSpeed={setSpeedMultiplier}
         onToggleOrbits={() => setShowOrbits((prev) => !prev)}
         onTogglePlay={() => setIsPlaying((prev) => !prev)}
+        onResetHeliocentric={handleResetHeliocentric}
       />
 
-      {/* Middle Spatial Canvas Area */}
-      <main className="relative z-10 grid flex-1 grid-cols-12 items-start gap-4 p-4 pointer-events-none">
-        {/* Upper-Left Floating Observatory Window */}
+      {/* Middle Spatial Canvas Area (Desktop floating panels; Mobile stays open for touch) */}
+      <main className="pointer-events-none relative z-10 flex-1 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4 lg:p-4">
+        {/* Upper-Left Floating Observatory Window (Desktop only) */}
         <ObservatoryWindow onResetHeliocentric={handleResetHeliocentric} />
 
         {/* Center Transparent Viewport Space + Hover Readout */}
-        <div className="col-span-12 flex flex-col items-center justify-end pb-4 lg:col-span-4 lg:h-full">
+        <div className="flex h-full flex-col items-center justify-end pb-3 lg:col-span-4 lg:pb-4">
           {hoveredBody && (
             <div
               id="hover-readout"
@@ -194,23 +195,37 @@ export default function App() {
           )}
         </div>
 
-        {/* Right-Edge Camera & Telemetry Rail */}
-        <TelemetryRail
-          cameraMode={cameraMode}
-          activeBody={activeBody}
-          isLockedToBody={isLockedToBody}
-          onSelectCameraMode={handleSelectCameraMode}
-          onLockCamera={handleLockCamera}
-          onNextBody={handleNextBody}
-        />
+        {/* Desktop Right-Edge Rail (lg+) */}
+        <div className="hidden lg:contents">
+          <TelemetryRail
+            cameraMode={cameraMode}
+            activeBody={activeBody}
+            isLockedToBody={isLockedToBody}
+            onSelectCameraMode={handleSelectCameraMode}
+            onLockCamera={handleLockCamera}
+            onNextBody={handleNextBody}
+          />
+        </div>
       </main>
 
-      {/* 8-Slot Bottom Planet Dock */}
-      <PlanetDock
-        selectedIndex={selectedIndex}
-        isSunSelected={isSunSelected}
-        onSelectPlanet={handleSelectPlanet}
-      />
+      {/* Bottom Mobile Telemetry Drawer + 8-Slot Planet Dock */}
+      <div className="relative z-20 flex flex-col">
+        <div className="lg:hidden">
+          <TelemetryRail
+            cameraMode={cameraMode}
+            activeBody={activeBody}
+            isLockedToBody={isLockedToBody}
+            onSelectCameraMode={handleSelectCameraMode}
+            onLockCamera={handleLockCamera}
+            onNextBody={handleNextBody}
+          />
+        </div>
+        <PlanetDock
+          selectedIndex={selectedIndex}
+          isSunSelected={isSunSelected}
+          onSelectPlanet={handleSelectPlanet}
+        />
+      </div>
     </div>
   );
 }
