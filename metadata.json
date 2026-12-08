@@ -1,0 +1,6 @@
+{
+  "name": "Helios Observatory",
+  "description": "Interactive 3D heliocentric solar system observatory with real-time orbital mechanics, camera vector presets, and IAU planetary telemetry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

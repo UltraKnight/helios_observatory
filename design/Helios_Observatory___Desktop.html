@@ -1,0 +1,774 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Helios Observatory — 3D Solar System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ca68be078ccbf4ba===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFFFFF',
+        'on-primary': '#0C0C0E',
+        'primary-container': '#1C1B1B',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#919095',
+        'on-secondary': '#0C0C0E',
+        'secondary-container': '#201F1F',
+        'on-secondary-container': '#E5E2E1',
+        'background': '#0C0C0E',
+        'on-background': '#FFFFFF',
+        'surface': '#0C0C0E',
+        'surface-container-lowest': '#08080A',
+        'surface-container-low': '#141313',
+        'surface-container': '#1C1B1B',
+        'surface-container-high': '#252427',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#919095',
+        'outline': '#5F5E62',
+        'outline-variant': '#303034',
+        'inverse-surface': '#FFFFFF',
+        'inverse-on-surface': '#0C0C0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'sm': '0px',
+        'md': '0px',
+        'lg': '0px',
+        'full': '0px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    html, body { margin: 0; padding: 0; background-color: #0C0C0E; color: #FFFFFF; overflow-x: hidden; }
+    #solar-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #solar-canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="relative min-h-screen w-full bg-surface flex flex-col justify-between overflow-hidden">
+    <!-- Full-bleed 3D WebGL Stage -->
+    <div id="canvas-stage" class="absolute inset-0 z-0" aria-label="Interactive 3D Solar System">
+      <canvas id="solar-canvas"></canvas>
+    </div>
+
+    <!-- Top Micro-Bar (4-column Swiss grid) -->
+    <header class="relative z-20 grid grid-cols-4 border-b border-outline-variant bg-surface-container-low">
+      <div class="px-gutter-lg py-gutter-sm border-r border-outline-variant flex items-center justify-between">
+        <span class="font-label text-label-lg text-on-surface uppercase tracking-wider" data-design-text-token="label-lg">HELIOS // 00</span>
+        <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">IAU J2000</span>
+      </div>
+
+      <div class="px-gutter-lg py-gutter-sm border-r border-outline-variant flex items-center justify-between">
+        <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">SIMULATION EPOCH</span>
+        <span id="sim-clock" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">2026.342 // +0000D</span>
+      </div>
+
+      <div class="px-gutter-lg py-gutter-sm border-r border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">TIME WARP</span>
+        <div class="inline-flex border border-outline-variant">
+          <button type="button" data-speed="1" class="speed-btn px-gutter-sm py-gutter-xs bg-surface text-on-surface-variant font-label text-label-sm uppercase hover:text-on-surface">1X</button>
+          <button type="button" data-speed="10" class="speed-btn px-gutter-sm py-gutter-xs bg-primary text-on-primary border-l border-outline-variant font-label text-label-sm uppercase">10X</button>
+          <button type="button" data-speed="100" class="speed-btn px-gutter-sm py-gutter-xs bg-surface text-on-surface-variant border-l border-outline-variant font-label text-label-sm uppercase hover:text-on-surface">100X</button>
+          <button type="button" data-speed="500" class="speed-btn px-gutter-sm py-gutter-xs bg-surface text-on-surface-variant border-l border-outline-variant font-label text-label-sm uppercase hover:text-on-surface">500X</button>
+        </div>
+      </div>
+
+      <div class="px-gutter-lg py-gutter-sm flex items-center justify-end gap-gutter-sm">
+        <button id="btn-orbits" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs bg-surface text-on-surface border border-outline-variant px-gutter-md py-gutter-xs rounded-none font-label text-label-lg uppercase transition-colors duration-state-change ease-state-change hover:border-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">orbit</span>
+          <span id="orbits-label" class="font-label text-label-lg" data-design-text-token="label-lg">Orbits On</span>
+        </button>
+
+        <button id="btn-play-pause" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause simulation" class="inline-flex items-center justify-center w-8 h-8 bg-primary text-on-primary border border-primary rounded-none transition-opacity duration-state-change ease-state-change hover:opacity-80">
+          <span id="play-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Middle Spatial Canvas Area (Overlapping Floating Windows + Right Rail) -->
+    <main class="relative z-10 flex-1 pointer-events-none p-gutter-lg grid grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Upper-Left Floating Observatory Window -->
+      <section class="col-span-4 pointer-events-auto bg-surface-container-low border border-outline-variant rounded-none">
+        <div class="px-gutter-lg py-gutter-sm border-b border-outline-variant flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">00 // HELIOCENTRIC MODEL</span>
+          <span class="font-label text-label-sm text-on-surface uppercase tabular-nums" data-design-text-token="label-sm">8 PLANETS</span>
+        </div>
+        <div class="p-gutter-lg">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface uppercase tracking-tight mb-gutter-sm">SOLAR SYSTEM</h1>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty mb-gutter-md">Drag to orbit, scroll to zoom, or select any planet to lock camera and inspect real IAU orbital telemetry.</p>
+          <div class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+            <button id="btn-focus-sun" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-outline-variant px-gutter-md py-gutter-xs rounded-none font-label text-label-lg uppercase transition-colors duration-state-change ease-state-change hover:border-primary hover:bg-surface-container-high">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Reset Heliocentric</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Transparent Viewport Space (lets 3D scene breathe) -->
+      <div class="col-span-4 h-full flex flex-col justify-end items-center pb-gutter-lg">
+        <div id="hover-readout" class="hidden pointer-events-none bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-xs">
+          <span id="hover-name" class="font-label text-label-lg text-on-surface uppercase" data-design-text-token="label-lg">EARTH</span>
+        </div>
+      </div>
+
+      <!-- Right-Edge Camera & Telemetry Rail -->
+      <aside class="col-span-4 pointer-events-auto flex flex-col gap-gutter-md justify-self-end w-full max-w-sm">
+        <!-- Camera Presets Tabs -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="bg-surface-container-low border border-outline-variant">
+          <div class="px-gutter-lg py-gutter-xs border-b border-outline-variant flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">CAMERA VECTOR</span>
+            <span id="active-cam-label" class="font-label text-label-sm text-on-surface uppercase" data-design-text-token="label-sm">FREE ORBIT</span>
+          </div>
+          <div role="tablist" aria-label="Camera presets" class="grid grid-cols-3">
+            <button role="tab" data-cam="free" aria-selected="true" class="cam-tab px-gutter-sm py-gutter-sm bg-primary text-on-primary font-label text-label-lg uppercase transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Free Orbit</span>
+            </button>
+            <button role="tab" data-cam="ecliptic" aria-selected="false" class="cam-tab px-gutter-sm py-gutter-sm bg-surface-container-low text-on-surface-variant border-l border-outline-variant font-label text-label-lg uppercase hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Ecliptic</span>
+            </button>
+            <button role="tab" data-cam="edge" aria-selected="false" class="cam-tab px-gutter-sm py-gutter-sm bg-surface-container-low text-on-surface-variant border-l border-outline-variant font-label text-label-lg uppercase hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Edge-On</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Planetary Telemetry Dossier Card -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-none">
+          <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between">
+            <div>
+              <span id="dossier-code" class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">03 // TERRESTRIAL</span>
+              <h2 id="dossier-name" class="font-headline text-headline-lg text-on-surface uppercase" data-design-text-token="headline-lg">Earth</h2>
+            </div>
+            <span id="dossier-au" class="font-label text-label-lg text-on-surface bg-surface-container-high border border-outline-variant px-gutter-sm py-gutter-xs tabular-nums uppercase" data-design-text-token="label-lg">1.00 AU</span>
+          </header>
+
+          <div class="p-gutter-lg border-b border-outline-variant">
+            <p id="dossier-desc" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Third planet from the Sun and the largest terrestrial world, featuring liquid surface oceans and a protective magnetosphere.
+            </p>
+          </div>
+
+          <!-- 2x3 Hairline Telemetry Grid -->
+          <div class="grid grid-cols-2">
+            <div class="p-gutter-md border-r border-b border-outline-variant">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">ORBITAL PERIOD</span>
+              <span id="stat-period" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">365.25 DAYS</span>
+            </div>
+            <div class="p-gutter-md border-b border-outline-variant">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">MEAN VELOCITY</span>
+              <span id="stat-velocity" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">29.78 KM/S</span>
+            </div>
+            <div class="p-gutter-md border-r border-b border-outline-variant">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">DIAMETER</span>
+              <span id="stat-diameter" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">12,742 KM</span>
+            </div>
+            <div class="p-gutter-md border-b border-outline-variant">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">MEAN TEMP</span>
+              <span id="stat-temp" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">15 °C</span>
+            </div>
+            <div class="p-gutter-md border-r border-outline-variant">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">AXIAL TILT</span>
+              <span id="stat-tilt" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">23.44°</span>
+            </div>
+            <div class="p-gutter-md">
+              <span class="font-label text-label-sm text-on-surface-variant uppercase block" data-design-text-token="label-sm">KNOWN MOONS</span>
+              <span id="stat-moons" class="font-label text-label-lg text-on-surface tabular-nums uppercase" data-design-text-token="label-lg">1</span>
+            </div>
+          </div>
+
+          <footer class="px-gutter-lg py-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <button id="btn-lock-planet" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center bg-primary text-on-primary border border-primary px-gutter-md py-gutter-xs rounded-none font-label text-label-lg uppercase transition-opacity duration-state-change ease-state-change hover:opacity-80">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Lock Camera</span>
+            </button>
+            <button id="btn-next-planet" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-outline-variant px-gutter-md py-gutter-xs rounded-none font-label text-label-lg uppercase transition-colors duration-state-change ease-state-change hover:border-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Next Body</span>
+            </button>
+          </footer>
+        </article>
+      </aside>
+    </main>
+
+    <!-- 8-Slot Bottom Planet Dock -->
+    <nav aria-label="Planetary bodies" class="relative z-20 grid grid-cols-8 border-t border-outline-variant bg-surface-container-low">
+      <!-- Populated by script for exact 8-planet telemetry sync -->
+    </nav>
+  </div>
+
+  <script>
+    (function() {
+      const PLANETS = [
+        {
+          id: 'mercury', code: '01', type: 'TERRESTRIAL', name: 'Mercury',
+          au: '0.39 AU', period: '87.97 DAYS', velocity: '47.36 KM/S',
+          diameter: '4,879 KM', temp: '167 °C', tilt: '0.03°', moons: '0',
+          desc: 'Innermost rocky planet with an extreme diurnal temperature swing and a heavily cratered silicate crust.',
+          orbitRadius: 14, radius: 0.9, orbitSpeed: 1.60, rotSpeed: 0.004, color: '#9E9B95',
+          texType: 'rocky', accentDot: '#A8A59E'
+        },
+        {
+          id: 'venus', code: '02', type: 'TERRESTRIAL', name: 'Venus',
+          au: '0.72 AU', period: '224.70 DAYS', velocity: '35.02 KM/S',
+          diameter: '12,104 KM', temp: '464 °C', tilt: '177.4°', moons: '0',
+          desc: 'Dense carbon-dioxide atmosphere creates a runaway greenhouse effect beneath reflective sulfuric acid clouds.',
+          orbitRadius: 20, radius: 1.35, orbitSpeed: 1.18, rotSpeed: -0.002, color: '#D8B37C',
+          texType: 'banded', accentDot: '#D8B37C'
+        },
+        {
+          id: 'earth', code: '03', type: 'TERRESTRIAL', name: 'Earth',
+          au: '1.00 AU', period: '365.25 DAYS', velocity: '29.78 KM/S',
+          diameter: '12,742 KM', temp: '15 °C', tilt: '23.44°', moons: '1',
+          desc: 'Third planet from the Sun and the largest terrestrial world, featuring liquid surface oceans and a protective magnetosphere.',
+          orbitRadius: 27, radius: 1.45, orbitSpeed: 1.00, rotSpeed: 0.02, color: '#3B82F6',
+          texType: 'earth', accentDot: '#4A90E2'
+        },
+        {
+          id: 'mars', code: '04', type: 'TERRESTRIAL', name: 'Mars',
+          au: '1.52 AU', period: '686.98 DAYS', velocity: '24.07 KM/S',
+          diameter: '6,779 KM', temp: '-65 °C', tilt: '25.19°', moons: '2',
+          desc: 'Iron-oxide desert world home to Olympus Mons, the tallest planetary volcano in the solar system.',
+          orbitRadius: 34, radius: 1.05, orbitSpeed: 0.81, rotSpeed: 0.019, color: '#C15B3E',
+          texType: 'mars', accentDot: '#C15B3E'
+        },
+        {
+          id: 'jupiter', code: '05', type: 'GAS GIANT', name: 'Jupiter',
+          au: '5.20 AU', period: '11.86 YRS', velocity: '13.07 KM/S',
+          diameter: '139,820 KM', temp: '-110 °C', tilt: '3.13°', moons: '95',
+          desc: 'Largest planet in the solar system, dominated by ammonia cloud belts and the centuries-old Great Red Spot.',
+          orbitRadius: 47, radius: 3.4, orbitSpeed: 0.44, rotSpeed: 0.04, color: '#C89B6E',
+          texType: 'jupiter', accentDot: '#C89B6E'
+        },
+        {
+          id: 'saturn', code: '06', type: 'GAS GIANT', name: 'Saturn',
+          au: '9.54 AU', period: '29.45 YRS', velocity: '9.68 KM/S',
+          diameter: '116,460 KM', temp: '-140 °C', tilt: '26.73°', moons: '146',
+          desc: 'Ringed gas giant whose expansive icy ring system spans over 280,000 kilometers across the equatorial plane.',
+          orbitRadius: 62, radius: 2.85, orbitSpeed: 0.32, rotSpeed: 0.036, color: '#DEC48E',
+          texType: 'saturn', hasRings: true, accentDot: '#DEC48E'
+        },
+        {
+          id: 'uranus', code: '07', type: 'ICE GIANT', name: 'Uranus',
+          au: '19.19 AU', period: '84.02 YRS', velocity: '6.80 KM/S',
+          diameter: '50,724 KM', temp: '-195 °C', tilt: '97.77°', moons: '28',
+          desc: 'Methane-tinted ice giant rotating nearly on its side, producing 42-year-long polar seasons.',
+          orbitRadius: 76, radius: 2.0, orbitSpeed: 0.23, rotSpeed: -0.025, color: '#7FC5D1',
+          texType: 'ice', accentDot: '#7FC5D1'
+        },
+        {
+          id: 'neptune', code: '08', type: 'ICE GIANT', name: 'Neptune',
+          au: '30.05 AU', period: '164.8 YRS', velocity: '5.43 KM/S',
+          diameter: '49,244 KM', temp: '-200 °C', tilt: '28.32°', moons: '16',
+          desc: 'Outermost major planet, swept by supersonic methane winds exceeding 2,000 kilometers per hour.',
+          orbitRadius: 89, radius: 1.95, orbitSpeed: 0.18, rotSpeed: 0.026, color: '#3E66C9',
+          texType: 'neptune', accentDot: '#3E66C9'
+        }
+      ];
+
+      const SUN_DATA = {
+        id: 'sun', code: '00', type: 'G2V MAIN SEQUENCE', name: 'Sun',
+        au: '0.00 AU', period: '230M YRS (GAL)', velocity: '220 KM/S',
+        diameter: '1,392,700 KM', temp: '5,500 °C', tilt: '7.25°', moons: '8 PLANETS',
+        desc: 'Central G-type main-sequence star containing 99.86% of the solar system mass, driving all planetary orbits.'
+      };
+
+      // Build 8-slot bottom dock
+      const dockNav = document.querySelector('nav[aria-label="Planetary bodies"]');
+      let selectedIndex = 2; // Default Earth
+      let lockedBodyId = null; // null = heliocentric view, or planet id
+
+      function renderDock() {
+        dockNav.innerHTML = '';
+        PLANETS.forEach((p, idx) => {
+          const isActive = idx === selectedIndex && lockedBodyId !== 'sun';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('data-component-id', isActive ? 'card-interactive-active' : 'card-interactive-2');
+          btn.setAttribute('data-component-type', 'card');
+          btn.setAttribute('data-component-variant', 'interactive');
+          btn.className = [
+            'text-left p-gutter-md rounded-none transition-colors duration-state-change ease-state-change cursor-pointer',
+            idx > 0 ? 'border-l border-outline-variant' : '',
+            isActive ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface hover:bg-surface-container-high'
+          ].join(' ');
+          btn.innerHTML = `
+            <div class="flex items-center justify-between mb-gutter-xs">
+              <span class="font-label text-label-sm uppercase ${isActive ? 'text-on-primary' : 'text-on-surface-variant'}" data-design-text-token="label-sm">${p.code}</span>
+              <span class="inline-block w-2 h-2" style="background-color: ${p.accentDot};"></span>
+            </div>
+            <div class="font-title text-title-md uppercase" data-design-text-token="title-md">${p.name}</div>
+            <div class="font-label text-label-sm tabular-nums ${isActive ? 'text-on-primary' : 'text-on-surface-variant'}" data-design-text-token="label-sm">${p.au}</div>
+          `;
+          btn.addEventListener('click', () => {
+            selectedIndex = idx;
+            lockedBodyId = p.id;
+            updateDossier(p);
+            renderDock();
+          });
+          dockNav.appendChild(btn);
+        });
+      }
+
+      function updateDossier(body) {
+        document.getElementById('dossier-code').textContent = `${body.code} // ${body.type}`;
+        document.getElementById('dossier-name').textContent = body.name;
+        document.getElementById('dossier-au').textContent = body.au;
+        document.getElementById('dossier-desc').textContent = body.desc;
+        document.getElementById('stat-period').textContent = body.period;
+        document.getElementById('stat-velocity').textContent = body.velocity;
+        document.getElementById('stat-diameter').textContent = body.diameter;
+        document.getElementById('stat-temp').textContent = body.temp;
+        document.getElementById('stat-tilt').textContent = body.tilt;
+        document.getElementById('stat-moons').textContent = body.moons;
+      }
+
+      // Procedural Canvas Texture Generator (no external images needed)
+      function makePlanetTexture(type, baseHex) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 128);
+
+        if (type === 'sun') {
+          const grad = ctx.createRadialGradient(128, 64, 10, 128, 64, 128);
+          grad.addColorStop(0, '#FFF7D6');
+          grad.addColorStop(0.5, '#FDB813');
+          grad.addColorStop(1, '#E86A17');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 256, 128);
+          for (let i = 0; i < 180; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,245,200,0.22)' : 'rgba(210,70,10,0.2)';
+            ctx.beginPath();
+            ctx.arc(Math.random() * 256, Math.random() * 128, 2 + Math.random() * 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (type === 'earth') {
+          ctx.fillStyle = '#1D4E89';
+          ctx.fillRect(0, 0, 256, 128);
+          ctx.fillStyle = '#3A7D44';
+          for (let i = 0; i < 24; i++) {
+            ctx.beginPath();
+            ctx.ellipse(Math.random() * 256, 20 + Math.random() * 88, 10 + Math.random() * 24, 6 + Math.random() * 14, Math.random() * Math.PI, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          for (let i = 0; i < 18; i++) {
+            ctx.fillRect(Math.random() * 220, 15 + Math.random() * 98, 20 + Math.random() * 40, 3);
+          }
+          ctx.fillStyle = '#E8EEF2';
+          ctx.fillRect(0, 0, 256, 10);
+          ctx.fillRect(0, 118, 256, 10);
+        } else if (type === 'jupiter' || type === 'saturn' || type === 'banded') {
+          for (let y = 0; y < 128; y += 6) {
+            ctx.fillStyle = (y / 6) % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(60,35,15,0.16)';
+            ctx.fillRect(0, y, 256, 4 + Math.random() * 3);
+          }
+          if (type === 'jupiter') {
+            ctx.fillStyle = '#B94A2C';
+            ctx.beginPath();
+            ctx.ellipse(160, 78, 16, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (type === 'mars' || type === 'rocky') {
+          for (let i = 0; i < 90; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.18)' : 'rgba(255,230,210,0.12)';
+            ctx.beginPath();
+            ctx.arc(Math.random() * 256, Math.random() * 128, 1 + Math.random() * 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (type === 'mars') {
+            ctx.fillStyle = '#F0ECE8';
+            ctx.fillRect(0, 0, 256, 7);
+            ctx.fillRect(0, 121, 256, 7);
+          }
+        } else {
+          for (let y = 0; y < 128; y += 8) {
+            ctx.fillStyle = 'rgba(255,255,255,0.10)';
+            ctx.fillRect(0, y, 256, 3);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        return tex;
+      }
+
+      // Three.js Scene Setup
+      const canvas = document.getElementById('solar-canvas');
+      const stage = document.getElementById('canvas-stage');
+      let renderer, scene, camera;
+      let isPlaying = true;
+      let speedMultiplier = 10;
+      let showOrbits = true;
+      let simDays = 0;
+
+      // Camera spherical coordinates
+      let camTheta = Math.PI * 0.25;
+      let camPhi = Math.PI * 0.34;
+      let camDist = 115;
+      let targetCamTheta = camTheta;
+      let targetCamPhi = camPhi;
+      let targetCamDist = camDist;
+      let lookTarget = new THREE.Vector3(0, 0, 0);
+      let currentLook = new THREE.Vector3(0, 0, 0);
+
+      const planetMeshes = [];
+      const orbitLines = [];
+      const clickableMeshes = [];
+
+      function initThree() {
+        if (typeof THREE === 'undefined') return;
+        const w = stage.clientWidth || 1280;
+        const h = stage.clientHeight || 860;
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#0C0C0E');
+
+        camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
+
+        // Starfield
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 2600;
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount * 3; i++) {
+          starPos[i] = (Math.random() - 0.5) * 900;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.75, transparent: true, opacity: 0.7 });
+        scene.add(new THREE.Points(starGeo, starMat));
+
+        // Lights
+        scene.add(new THREE.AmbientLight(0x404452, 0.9));
+        const sunLight = new THREE.PointLight(0xFFF6E0, 2.4, 400);
+        sunLight.position.set(0, 0, 0);
+        scene.add(sunLight);
+
+        // Sun
+        const sunGeo = new THREE.SphereGeometry(6.2, 48, 32);
+        const sunMat = new THREE.MeshBasicMaterial({ map: makePlanetTexture('sun', '#FDB813') });
+        const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+        sunMesh.userData = { id: 'sun' };
+        scene.add(sunMesh);
+        clickableMeshes.push(sunMesh);
+
+        // Asteroid Belt
+        const beltGeo = new THREE.BufferGeometry();
+        const beltCount = 700;
+        const beltPos = new Float32Array(beltCount * 3);
+        for (let i = 0; i < beltCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 38.5 + Math.random() * 4.5;
+          beltPos[i * 3] = Math.cos(ang) * r;
+          beltPos[i * 3 + 1] = (Math.random() - 0.5) * 1.4;
+          beltPos[i * 3 + 2] = Math.sin(ang) * r;
+        }
+        beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
+        scene.add(new THREE.Points(beltGeo, new THREE.PointsMaterial({ color: 0x7A7A80, size: 0.45 })));
+
+        // Planets
+        PLANETS.forEach((p, idx) => {
+          // Orbit ring
+          const pts = [];
+          for (let s = 0; s <= 128; s++) {
+            const a = (s / 128) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * p.orbitRadius, 0, Math.sin(a) * p.orbitRadius));
+          }
+          const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts);
+          const orbitMat = new THREE.LineBasicMaterial({ color: 0x303034, transparent: true, opacity: 0.85 });
+          const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+          scene.add(orbitLine);
+          orbitLines.push(orbitLine);
+
+          const group = new THREE.Group();
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(p.radius, 36, 24),
+            new THREE.MeshStandardMaterial({ map: makePlanetTexture(p.texType, p.color), roughness: 0.72, metalness: 0.05 })
+          );
+          mesh.userData = { id: p.id, index: idx };
+          group.add(mesh);
+          clickableMeshes.push(mesh);
+
+          if (p.hasRings) {
+            const ringGeo = new THREE.RingGeometry(p.radius * 1.35, p.radius * 2.25, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xCBB589, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2 - 0.38;
+            group.add(ring);
+          }
+
+          if (p.id === 'earth') {
+            const moon = new THREE.Mesh(
+              new THREE.SphereGeometry(0.32, 16, 12),
+              new THREE.MeshStandardMaterial({ color: 0xB8B8BC, roughness: 0.9 })
+            );
+            moon.position.set(2.8, 0.2, 0);
+            group.add(moon);
+          }
+
+          const startAngle = idx * 0.95;
+          group.position.set(Math.cos(startAngle) * p.orbitRadius, 0, Math.sin(startAngle) * p.orbitRadius);
+          scene.add(group);
+          planetMeshes.push({ data: p, group, mesh, angle: startAngle });
+        });
+
+        // Pointer Orbit & Raycast
+        let dragging = false;
+        let moved = false;
+        let prevX = 0, prevY = 0;
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        canvas.addEventListener('pointerdown', (e) => {
+          dragging = true; moved = false;
+          prevX = e.clientX; prevY = e.clientY;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+          if (dragging) {
+            const dx = e.clientX - prevX;
+            const dy = e.clientY - prevY;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+            targetCamTheta -= dx * 0.0055;
+            targetCamPhi = Math.max(0.08, Math.min(Math.PI - 0.08, targetCamPhi - dy * 0.0055));
+            prevX = e.clientX; prevY = e.clientY;
+          } else {
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes);
+            const readout = document.getElementById('hover-readout');
+            if (hits.length > 0) {
+              const hitId = hits[0].object.userData.id;
+              const pObj = PLANETS.find(x => x.id === hitId) || SUN_DATA;
+              document.getElementById('hover-name').textContent = `${pObj.code} // ${pObj.name}`;
+              readout.classList.remove('hidden');
+              canvas.style.cursor = 'pointer';
+            } else {
+              readout.classList.add('hidden');
+              canvas.style.cursor = 'grab';
+            }
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (dragging && !moved) {
+            const rect = canvas.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes);
+            if (hits.length > 0) {
+              const hit = hits[0].object.userData;
+              if (hit.id === 'sun') {
+                lockedBodyId = 'sun';
+                updateDossier(SUN_DATA);
+                renderDock();
+                targetCamDist = 36;
+              } else if (typeof hit.index === 'number') {
+                selectedIndex = hit.index;
+                lockedBodyId = PLANETS[selectedIndex].id;
+                updateDossier(PLANETS[selectedIndex]);
+                renderDock();
+                targetCamDist = Math.max(12, PLANETS[selectedIndex].radius * 5.2);
+              }
+            }
+          }
+          dragging = false;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          targetCamDist = Math.max(8, Math.min(220, targetCamDist + e.deltaY * 0.06));
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+          const nw = stage.clientWidth || 1280;
+          const nh = stage.clientHeight || 860;
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        });
+
+        function animate() {
+          requestAnimationFrame(animate);
+          if (isPlaying) {
+            const dt = 0.0012 * speedMultiplier;
+            simDays += dt * 18;
+            const daysInt = Math.floor(simDays).toString().padStart(4, '0');
+            document.getElementById('sim-clock').textContent = `2026.342 // +${daysInt}D`;
+            sunMesh.rotation.y += 0.003;
+            planetMeshes.forEach(pm => {
+              pm.angle += dt * pm.data.orbitSpeed * 0.35;
+              pm.group.position.set(
+                Math.cos(pm.angle) * pm.data.orbitRadius,
+                0,
+                Math.sin(pm.angle) * pm.data.orbitRadius
+              );
+              pm.mesh.rotation.y += pm.data.rotSpeed;
+            });
+          }
+
+          if (lockedBodyId && lockedBodyId !== 'sun') {
+            const targetPm = planetMeshes.find(pm => pm.data.id === lockedBodyId);
+            if (targetPm) lookTarget.copy(targetPm.group.position);
+          } else {
+            lookTarget.set(0, 0, 0);
+          }
+
+          currentLook.lerp(lookTarget, 0.08);
+          camTheta += (targetCamTheta - camTheta) * 0.08;
+          camPhi += (targetCamPhi - camPhi) * 0.08;
+          camDist += (targetCamDist - camDist) * 0.08;
+
+          camera.position.set(
+            currentLook.x + camDist * Math.sin(camPhi) * Math.cos(camTheta),
+            currentLook.y + camDist * Math.cos(camPhi),
+            currentLook.z + camDist * Math.sin(camPhi) * Math.sin(camTheta)
+          );
+          camera.lookAt(currentLook);
+          renderer.render(scene, camera);
+        }
+        animate();
+      }
+
+      // UI Bindings
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          speedMultiplier = Number(btn.dataset.speed);
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            const active = b === btn;
+            b.className = `speed-btn px-gutter-sm py-gutter-xs font-label text-label-sm uppercase ${b !== document.querySelector('.speed-btn') ? 'border-l border-outline-variant ' : ''}${active ? 'bg-primary text-on-primary' : 'bg-surface text-on-surface-variant hover:text-on-surface'}`;
+          });
+        });
+      });
+
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        document.getElementById('play-icon').textContent = isPlaying ? 'pause' : 'play_arrow';
+      });
+
+      document.getElementById('btn-orbits').addEventListener('click', () => {
+        showOrbits = !showOrbits;
+        orbitLines.forEach(l => { l.visible = showOrbits; });
+        document.getElementById('orbits-label').textContent = showOrbits ? 'Orbits On' : 'Orbits Off';
+      });
+
+      document.querySelectorAll('.cam-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const mode = tab.dataset.cam;
+          document.querySelectorAll('.cam-tab').forEach(t => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.className = `cam-tab px-gutter-sm py-gutter-sm font-label uppercase transition-colors duration-state-change ease-state-change ${t !== document.querySelector('.cam-tab') ? 'border-l border-outline-variant ' : ''}${active ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'}`;
+          });
+          if (mode === 'ecliptic') {
+            targetCamPhi = 0.08;
+            targetCamDist = 145;
+            lockedBodyId = null;
+            document.getElementById('active-cam-label').textContent = 'ECLIPTIC';
+          } else if (mode === 'edge') {
+            targetCamPhi = Math.PI / 2 - 0.02;
+            targetCamDist = 120;
+            lockedBodyId = null;
+            document.getElementById('active-cam-label').textContent = 'EDGE-ON';
+          } else {
+            targetCamPhi = Math.PI * 0.34;
+            targetCamDist = 115;
+            document.getElementById('active-cam-label').textContent = 'FREE ORBIT';
+          }
+        });
+      });
+
+      document.getElementById('btn-focus-sun').addEventListener('click', () => {
+        lockedBodyId = null;
+        targetCamDist = 115;
+        targetCamPhi = Math.PI * 0.34;
+        updateDossier(SUN_DATA);
+        renderDock();
+      });
+
+      document.getElementById('btn-lock-planet').addEventListener('click', () => {
+        const p = PLANETS[selectedIndex];
+        lockedBodyId = p.id;
+        targetCamDist = Math.max(12, p.radius * 5.2);
+        renderDock();
+      });
+
+      document.getElementById('btn-next-planet').addEventListener('click', () => {
+        selectedIndex = (selectedIndex + 1) % PLANETS.length;
+        const p = PLANETS[selectedIndex];
+        lockedBodyId = p.id;
+        targetCamDist = Math.max(12, p.radius * 5.2);
+        updateDossier(p);
+        renderDock();
+      });
+
+      renderDock();
+      updateDossier(PLANETS[selectedIndex]);
+      initThree();
+    })();
+  </script>
+
+
+</body></html>
